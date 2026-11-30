@@ -1,0 +1,40 @@
+
+name: Build ONS DEVICE PSP
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract source ZIP
+        run: |
+          mkdir source
+          unzip ONS_DEVICE_V4_SOURCE.zip -d source
+          find source -name Makefile
+
+      - name: Build PSP EBOOT
+        run: |
+          MAKEFILE=$(find source -name Makefile | head -n 1)
+          test -n "$MAKEFILE"
+          DIR=$(dirname "$MAKEFILE")
+          docker pull pspdev/pspdev:latest
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE/$DIR:/workspace" \
+            -w /workspace \
+            pspdev/pspdev:latest make
+          test -f "$DIR/EBOOT.PBP"
+
+      - name: Upload EBOOT
+        uses: actions/upload-artifact@v4
+        with:
+          name: ONS-DEVICE-PSP
+          path: source/**/EBOOT.PBP
+          
